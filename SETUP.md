@@ -1,5 +1,7 @@
 # SETUP: rebuild the Obscura / Qwen Image instance
 
+> **Moved:** this project now lives in [GeorgeMadas/Set-up-dashboard](https://github.com/GeorgeMadas/Set-up-dashboard), in the [`obscura/`](https://github.com/GeorgeMadas/Set-up-dashboard/tree/main/obscura) folder. Make new changes there. This repo is kept as it was on 2026-12-04, and its provisioning still clones this repo until the scripts in the new location are switched over.
+
 **Audience: Claude Code, running on a fresh Vast.ai instance.** The user installs Claude Code
 themselves and then asks you to follow this file. Do the steps in order. Every step ends with a
 **Check**; do not continue past a failing check — fix it or report it to the user.
