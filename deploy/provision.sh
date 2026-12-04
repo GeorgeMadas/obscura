@@ -16,12 +16,13 @@ export PATH="/root/.local/bin:$PATH" HOME=/root
 until [ -d /workspace ] && supervisorctl pid >/dev/null 2>&1; do sleep 5; done
 log "Vast entrypoint is up, provisioning"
 
-# Setup dashboard (deploy/dashboard): live phases, downloads, network, disk, GPU and services on portal port 6006.
-# Starts first so it sees every download. Its files come straight from main, because the repo may not be cloned yet.
-# No port is free in the template, so it takes Tensorboard's (unused here): Tensorboard leaves /etc/portal.yaml
-# and self-skips from then on.
+# Setup dashboard (GeorgeMadas/Set-up-dashboard, shared with Cliffhanger): live phases, downloads, network, disk,
+# GPU and services on portal port 6006. Starts first so it sees every download. No port is free in the template,
+# so it takes Tensorboard's (unused here). Its install.sh does the whole setup and is safe to re-run; this repo
+# only gives it deploy/dashboard.json (project name, setup log, services), straight from main because the repo
+# may not be cloned yet.
 # fetch_deploy <dir> <deploy/ paths...>: download each file from main into <dir> (keeping any subfolder after the
-# first path segment, e.g. dashboard/server.py -> <dir>/server.py), falling back to the local clone
+# first path segment), falling back to the local clone
 fetch_deploy(){
   local dir=$1 f rel; shift
   for f in "$@"; do
@@ -32,35 +33,12 @@ fetch_deploy(){
       || { rm -f "$dir/$rel.new"; [ -f "$APP/deploy/$f" ] && cp "$APP/deploy/$f" "$dir/$rel"; }
   done
 }
-DASH=/opt/obscura-dashboard
-fetch_deploy "$DASH" dashboard/server.py dashboard/index.html service/obscura-dashboard.sh service/obscura-dashboard.conf
-if [ -s "$DASH/server.py" ] && [ -s "$DASH/obscura-dashboard.conf" ]; then
-  install -m 755 "$DASH/obscura-dashboard.sh" /opt/supervisor-scripts/obscura-dashboard.sh
-  cp "$DASH/obscura-dashboard.conf" /etc/supervisor/conf.d/obscura-dashboard.conf
-  python3 - <<'EOF'
-import os, yaml
-p = "/etc/portal.yaml"
-d = yaml.safe_load(open(p)) or {}
-apps = d.setdefault("applications", {})
-changed = apps.pop("Tensorboard", None) is not None
-if "Setup Dashboard" not in apps:
-    apps["Setup Dashboard"] = {"hostname": "localhost", "external_port": 6006, "internal_port": 16060,
-                               "open_path": "/", "name": "Setup Dashboard"}
-    changed = True
-if changed:
-    tmp = p + ".tmp"
-    yaml.safe_dump(d, open(tmp, "w"), sort_keys=False)
-    os.replace(tmp, p)
-    print("portal: Setup Dashboard on 6006")
-EOF
-  supervisorctl stop tensorboard >/dev/null 2>&1
-  supervisorctl reread >/dev/null && supervisorctl update
-  supervisorctl restart obscura-dashboard >/dev/null  # pick up new files when it was already running
-  supervisorctl restart caddy >/dev/null
-  log "Setup dashboard running (portal port 6006)"
-else
-  log "Setup dashboard download FAILED - continuing without it"
-fi
+fetch_deploy /opt/setup-dashboard dashboard.json
+curl -fsSL -H "Authorization: token $GITHUB_TOKEN" \
+  https://raw.githubusercontent.com/GeorgeMadas/Set-up-dashboard/main/install.sh \
+  | DASH_CONFIG=/opt/setup-dashboard/dashboard.json bash \
+  && log "Setup dashboard running (portal port 6006)" \
+  || log "Setup dashboard setup FAILED - continuing without it"
 
 # Web terminal (GeorgeMadas/web-terminal, shared with Cliffhanger): ttyd + tmux session "main" with a phone key
 # bar, on portal port 8384 (in Syncthing's slot, unused here). Independent of the models and the app, so it is

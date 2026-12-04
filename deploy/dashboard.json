@@ -1,0 +1,12 @@
+{
+  "name": "Obscura",
+  "log": "/var/log/obscura-provision.log",
+  "done_marker": "/workspace/.obscura-provisioned",
+  "watch_dirs": ["/workspace/models", "/workspace/qwen-image/upscalers"],
+  "log_tags": ["obscura", "comfyui"],
+  "services": {
+    "qwen-image": {"port": 17860, "label": "Obscura, portal port 10100"},
+    "comfyui": {"port": 18188, "label": "ComfyUI editor, portal port 10200"},
+    "web-terminal": {"port": 17681, "label": "Web Terminal, portal port 8384"}
+  }
+}
